@@ -1,0 +1,44 @@
+name: Suggest an entry
+description: Suggest a leak that was publicly disclosed and publicly fixed.
+title: "Entry: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Only leaks that are already **publicly disclosed and fixed**. If it isn't fixed yet, report it to the app's owner instead, and don't post details here.
+  - type: input
+    id: disclosure
+    attributes:
+      label: Public disclosure
+      description: A vendor advisory, CVE, researcher write-up or reputable press article.
+    validations:
+      required: true
+  - type: input
+    id: fix
+    attributes:
+      label: Public fix evidence
+      description: A statement, changelog, patched release or update saying it was fixed.
+    validations:
+      required: true
+  - type: dropdown
+    id: check
+    attributes:
+      label: Which check catches this mistake?
+      options:
+        - supabase-open-table
+        - secret-in-bundle
+        - firebase-open-rules
+        - public-bucket
+        - unauthed-route
+        - unsigned-webhook
+        - open-cors
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: mistake
+    attributes:
+      label: The mistake, in plain words
+      description: What was misconfigured. No URLs of the affected app, no exploit steps, no leaked data.
+    validations:
+      required: true

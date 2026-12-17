@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Found a leak in someone else's app?
+    url: https://github.com/ADHILSHA/breach-book/blob/main/SECURITY.md
+    about: Report it to the app's owner first, not here. Unfixed leaks reported here are closed without detail.
