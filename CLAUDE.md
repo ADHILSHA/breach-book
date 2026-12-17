@@ -1,0 +1,4 @@
+- For any UI or visual work in this repo (the README's first screen, the demo GIF and its terminal styling, the social preview image, any later site), follow the Impeccable skill in `.claude/skills/impeccable/` (start with its `SKILL.md`).
+- Every entry, check, doc and post follows the hard rule in `CONTRIBUTING.md`: only leaks that were publicly disclosed and fixed, describe the mistake and never the attack, no live URLs, project IDs or endpoints of affected apps, no leaked material, and the scanner stays read-only and for apps the user owns. When a change would break that rule, don't make it.
+- `fixtures/demo-app/` is deliberately insecure on purpose. Don't "fix" it; it is the scanner's test fixture.
+- Before you finish a change, run `npm run typecheck`, `npm test` and `npm run check:entries`.
