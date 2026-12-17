@@ -1,0 +1,19 @@
+{
+  "name": "breach-book-demo-app",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Deliberately insecure fixture for Breach Book's scanner. Do not use with real data.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.50.0",
+    "next": "^15.5.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "server-only": "^0.0.1",
+    "stripe": "^18.0.0"
+  }
+}
