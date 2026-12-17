@@ -1,0 +1,26 @@
+{
+  "name": "breach-book",
+  "version": "0.0.0",
+  "private": true,
+  "description": "An open playbook of real, already-fixed data leaks in AI-built apps, each paired with a scanner check that catches the same mistake.",
+  "license": "MIT",
+  "author": "Adhil Sha",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check:entries": "tsx scripts/check-entries.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  }
+}
