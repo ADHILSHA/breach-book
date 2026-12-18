@@ -28,6 +28,18 @@ Breach Book is a safety guide, not a target list.
 | `unsigned-webhook` | Payment webhooks that skip signature checks |
 | `open-cors` | CORS that allows any origin with credentials |
 
+## Try it
+
+Breach Book isn't on npm yet, so run it from a clone:
+
+```sh
+npm install
+npm run build
+node dist/cli.js scan path/to/your-app
+```
+
+It reads your code and changes nothing. Each finding shows the fix and links the real cases in [`entries/`](entries/). Add `--url https://your-app.example` to also run read-only checks against a deployed app you own, `--json` for machine output, or run `node dist/cli.js checks` to list the checks. Each check has a page in [`docs/checks/`](docs/checks/) on what it reads and what it can't see.
+
 ## Contributing
 
 New entries are welcome if they follow the hard rule. Read [CONTRIBUTING.md](CONTRIBUTING.md) first.

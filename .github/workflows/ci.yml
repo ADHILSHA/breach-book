@@ -24,3 +24,13 @@ jobs:
         run: npm test
       - name: Entries follow the format and the hard rule
         run: npm run check:entries
+      - name: Build
+        run: npm run build
+      - name: The built CLI finds all 7 mistakes in the demo app
+        run: |
+          set +e
+          node dist/cli.js scan fixtures/demo-app --json > findings.json
+          code=$?
+          set -e
+          test "$code" = "1"
+          node -e 'const f = require("./findings.json").findings; const ids = [...new Set(f.map((x) => x.check))]; if (f.length !== 7 || ids.length !== 7) { console.error(f); process.exit(1); }'
