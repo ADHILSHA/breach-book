@@ -127,6 +127,20 @@ describe("supabase-open-table", () => {
     expect(one("m.sql", base + 'create policy "edit" on public.items for update to authenticated using (auth.uid() = owner_id);', C)).toEqual([]);
     expect(one("m.sql", base + 'create policy "add" on public.items for insert to anon with check (auth.uid() = owner_id);', C)).toEqual([]);
   });
+  it("reports storage policies that let anon upload, replace or delete files, not ones that only read", () => {
+    expect(one("m.sql", 'create policy "up" on storage.objects for insert to anon with check (true);', C)).toMatchObject([
+      { message: expect.stringContaining("upload files") },
+    ]);
+    expect(one("m.sql", 'create policy "rm" on storage.objects for delete using (true);', C)).toMatchObject([
+      { message: expect.stringContaining("delete files") },
+    ]);
+    expect(one("m.sql", 'create policy "read" on storage.objects for select to anon using (bucket_id = \'avatars\');', C)).toEqual([]);
+    expect(one("m.sql", 'create policy "read" on storage.objects for select using (true);', C)).toEqual([]);
+    expect(
+      one("m.sql", 'create policy "own" on storage.objects for insert to authenticated with check (owner_id = (select auth.uid())::text);', C),
+    ).toEqual([]);
+    expect(one("m.sql", 'create policy "x" on auth.users for insert to anon with check (true);', C)).toEqual([]);
+  });
   it("reports a SECURITY DEFINER function that never checks the caller", () => {
     const fn = (body: string, extra = "") =>
       `create or replace function public.record_usage(org uuid, n int) returns void\nlanguage plpgsql security definer set search_path = '' as $$\nbegin\n  ${body}\nend;\n$$;\n${extra}`;

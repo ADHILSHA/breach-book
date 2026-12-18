@@ -73,7 +73,9 @@ export function checkSupabaseOpenTable(project: Project): Finding[] {
     const policy = new RegExp(String.raw`\bcreate\s+policy\s+(?:"[^"]*"|\w+)\s+on\s+${NAME}([\s\S]*?);`, "gi");
     for (const m of sql.matchAll(policy)) {
       const { schema, table } = normalise(m[1]!);
-      if (schema !== "public") continue;
+      // Supabase Storage keeps every file as a row in storage.objects, guarded by the same policies.
+      const storageObjects = schema === "storage" && table.toLowerCase() === "objects";
+      if (schema !== "public" && !storageObjects) continue;
       const body = m[2]!.toLowerCase().replace(/\s+/g, " ");
       const forClause = /\bfor (select|all|insert|update|delete)\b/.exec(body)?.[1] ?? "all";
       const roles = /\bto ([\w\s,"]+?)(?= using| with|$)/.exec(body)?.[1] ?? "public";
@@ -81,6 +83,20 @@ export function checkSupabaseOpenTable(project: Project): Finding[] {
       if (!openRole) continue;
       const openUsing = /\busing \(\s*true\s*\)/.test(body);
       const openCheck = /\bwith check \(\s*true\s*\)/.test(body);
+      if (storageObjects) {
+        // Reading files is the bucket check's job (a public bucket of avatars is fine). Writing is not.
+        if (forClause === "select" || !(openUsing || openCheck)) continue;
+        const act = forClause === "insert" ? "upload" : forClause === "update" ? "replace" : forClause === "delete" ? "delete" : "upload, replace or delete";
+        findings.push(
+          finding("supabase-open-table", {
+            location: file.path,
+            line: lineAt(sql, m.index),
+            message: `A ${forClause} policy on storage.objects lets anyone with the public anon key ${act} files in your buckets.`,
+            fix: `Give the policy to the authenticated role and tie it to the bucket and the file's owner, for example with check (bucket_id = 'your-bucket' and owner_id = (select auth.uid())::text).`,
+          }),
+        );
+        continue;
+      }
       const reads = forClause === "select" || forClause === "all";
       if (reads && openUsing) {
         findings.push(
