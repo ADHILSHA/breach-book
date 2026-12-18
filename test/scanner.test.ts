@@ -118,6 +118,28 @@ describe("supabase-open-table", () => {
   it("ignores SQL that is commented out", () => {
     expect(one("m.sql", "-- create table public.old (id int);\n/* create table public.older (id int); */", C)).toEqual([]);
   });
+  it("reports insert and update policies that let anon change any row", () => {
+    const base = "create table public.items (id int); alter table public.items enable row level security;\n";
+    expect(one("m.sql", base + 'create policy "add" on public.items for insert to anon with check (true);', C)).toMatchObject([
+      { message: expect.stringContaining("insert policy") },
+    ]);
+    expect(one("m.sql", base + 'create policy "edit" on public.items for update using (true) with check (true);', C)).toHaveLength(1);
+    expect(one("m.sql", base + 'create policy "edit" on public.items for update to authenticated using (auth.uid() = owner_id);', C)).toEqual([]);
+    expect(one("m.sql", base + 'create policy "add" on public.items for insert to anon with check (auth.uid() = owner_id);', C)).toEqual([]);
+  });
+  it("reports a SECURITY DEFINER function that never checks the caller", () => {
+    const fn = (body: string, extra = "") =>
+      `create or replace function public.record_usage(org uuid, n int) returns void\nlanguage plpgsql security definer set search_path = '' as $$\nbegin\n  ${body}\nend;\n$$;\n${extra}`;
+    expect(one("m.sql", fn("insert into public.usage (org_id, amount) values (org, n);"), C)).toMatchObject([
+      { line: 1, message: expect.stringContaining("public.record_usage()") },
+    ]);
+    expect(one("m.sql", fn("if not public.is_member(org, auth.uid()) then raise exception 'no'; end if;"), C)).toEqual([]);
+    expect(one("m.sql", fn("insert into public.usage values (org, n);", "revoke execute on function public.record_usage from anon, public;"), C)).toEqual([]);
+    expect(one("m.sql", fn("perform 1;").replace("security definer", "security invoker"), C)).toEqual([]);
+    expect(
+      one("m.sql", "create function public.on_signup() returns trigger language plpgsql security definer as $$ begin return new; end; $$;", C),
+    ).toEqual([]);
+  });
 });
 
 describe("secret-in-bundle", () => {

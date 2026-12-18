@@ -11,6 +11,8 @@ Every `.sql` file, in path order, the way Supabase runs migrations:
 - `create table` in the `public` schema with no later `enable row level security`
 - `disable row level security` on a public table
 - a `select` or `all` policy for the `anon` or `public` role that says `using (true)`
+- an `insert`, `update` or `delete` policy for the `anon` or `public` role that says `using (true)` or `with check (true)`
+- a `security definer` function in the `public` schema that nothing in its body checks the caller (`auth.uid()`, `auth.jwt()`, `auth.role()`) and whose `execute` right is never revoked from `anon` or `public`. Such a function skips RLS, and Supabase lets the anon key call public functions through the API by default.
 
 ## What the URL scan reads
 
@@ -18,7 +20,7 @@ With `--url` on an app you own, Breach Book finds the Supabase project and anon 
 
 ## What it can't see
 
-Tables made in the Supabase dashboard and never written to a migration, and policies whose condition is always true but written another way. A count of zero is not proof the table is safe.
+Tables made in the Supabase dashboard and never written to a migration, policies whose condition is always true but written another way, and a definer function whose caller check is there but wrong. A count of zero is not proof the table is safe.
 
 ## The fix
 
@@ -31,4 +33,10 @@ create policy "owners read their customers"
   using (auth.uid() = owner_id);
 ```
 
-Supabase's guide: https://supabase.com/docs/guides/database/postgres/row-level-security
+For a function that has to skip RLS, check the caller first, or take it away from the anon key:
+
+```sql
+revoke execute on function public.record_usage from anon, public;
+```
+
+Supabase's guides: https://supabase.com/docs/guides/database/postgres/row-level-security and https://supabase.com/docs/guides/database/functions#security-definer-vs-invoker
