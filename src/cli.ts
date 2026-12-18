@@ -91,7 +91,8 @@ export function parseArgs(argv: string[]): Args | string {
   return args;
 }
 
-const useColor = stdout.isTTY && !process.env.NO_COLOR;
+const forceColor = process.env.FORCE_COLOR !== undefined && process.env.FORCE_COLOR !== "0";
+const useColor = (stdout.isTTY || forceColor) && !process.env.NO_COLOR;
 const paint = (code: string) => (s: string) => (useColor ? `\x1b[${code}m${s}\x1b[0m` : s);
 const bold = paint("1");
 const dim = paint("2");
@@ -99,14 +100,46 @@ const red = paint("31");
 const yellow = paint("33");
 const green = paint("32");
 
-export function formatFinding(f: Finding, links: PlaybookLink[]): string {
+/** Width to wrap findings at: the terminal's, kept between 60 and 100 columns. */
+function outputWidth(): number {
+  const cols = stdout.columns ?? 100;
+  return Math.max(60, Math.min(100, cols));
+}
+
+const INDENT = "       ";
+
+/** Wrap plain text to width with a hanging indent. A word longer than a line (a URL) gets a line of its own. */
+export function wrapText(text: string, width: number, indent: string = INDENT): string[] {
+  const room = Math.max(20, width - indent.length);
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    if (!line) line = word;
+    else if (line.length + 1 + word.length <= room) line += ` ${word}`;
+    else {
+      lines.push(line);
+      line = word;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.map((l) => indent + l);
+}
+
+/** Wrap a labelled line ("Fix: ...") and dim only the label. */
+function labelled(label: string, text: string, width: number): string[] {
+  const lines = wrapText(`${label} ${text}`, width);
+  lines[0] = lines[0]!.replace(label, dim(label));
+  return lines;
+}
+
+export function formatFinding(f: Finding, links: PlaybookLink[], width: number = outputWidth()): string {
   const where = f.line ? `${f.location}:${f.line}` : f.location;
   const tag = f.severity === "high" ? red("HIGH  ") : yellow("MEDIUM");
-  const lines = [`${tag} ${bold(f.check)}  ${where}`, `       ${f.message}`, `       ${dim("Fix:")} ${f.fix}`];
+  const lines = [`${tag} ${bold(f.check)}  ${where}`, ...wrapText(f.message, width), ...labelled("Fix:", f.fix, width)];
   if (links.length) {
-    for (const l of links.slice(0, 2)) lines.push(`       ${dim("Real case:")} ${l.id} ${l.title} ${dim(l.url)}`);
+    for (const l of links.slice(0, 2)) lines.push(...labelled("Real case:", `${l.id} ${l.title}`, width), INDENT + dim(l.url));
   } else {
-    lines.push(`       ${dim("More:")} ${dim(checkPageUrl(f.check))}`);
+    lines.push(...labelled("More:", checkPageUrl(f.check), width));
   }
   return lines.join("\n");
 }
@@ -154,7 +187,7 @@ export async function main(argv: string[]): Promise<number> {
     }
   }
 
-  if (!parsed.json) console.error(dim(OWN_APPS_NOTICE));
+  if (!parsed.json) console.error(dim(wrapText(OWN_APPS_NOTICE, outputWidth(), "").join("\n")));
   if (parsed.url && !(await confirmOwnership(parsed.url, parsed.yes))) return 2;
 
   const root = resolve(parsed.path);
@@ -188,10 +221,13 @@ export async function main(argv: string[]): Promise<number> {
       ),
     );
   } else {
-    console.log(`Read ${project.files.length} file${project.files.length === 1 ? "" : "s"} in ${parsed.path}${parsed.url ? ` and checked ${parsed.url}` : ""}.\n`);
+    console.log(`Read ${project.files.length} file${project.files.length === 1 ? "" : "s"} in ${parsed.path === "." ? "this folder" : parsed.path}${parsed.url ? ` and checked ${parsed.url}` : ""}.\n`);
     for (const f of findings) console.log(formatFinding(f, playbook.get(f.check) ?? []) + "\n");
     for (const n of notes) console.log(dim(n));
-    if (findings.length === 0) console.log(green("No findings from the 7 checks."));
+    if (findings.length === 0) {
+      const ran = parsed.only ? parsed.only.length : CHECKS.length;
+      console.log(green(`No findings from the ${ran} check${ran === 1 ? "" : "s"} that ran.`));
+    }
     else {
       const medium = findings.length - high;
       console.log(bold(`${findings.length} finding${findings.length === 1 ? "" : "s"}: ${high} high, ${medium} medium.`));

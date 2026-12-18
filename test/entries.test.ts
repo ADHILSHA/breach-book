@@ -193,3 +193,16 @@ describe("validateSet", () => {
     expect(msgs.filter((m) => m.includes("every check needs at least 2"))).toHaveLength(7);
   });
 });
+
+describe("the README cases table", () => {
+  it("is rebuilt from the entries, count included", async () => {
+    const { withReadmeCases, CASES_START, CASES_END } = await import("../scripts/build-index.js");
+    const readme = `Intro\n\n**3 real cases behind 7 checks.**\n\n${CASES_START}\nold\n${CASES_END}\n`;
+    const entry = { id: "BB-001", check: "open-cors", title: "t", stack: ["x"], disclosed: "2025-01-01", fixed: "2025-01-02" };
+    const out = withReadmeCases(readme, [entry] as never);
+    expect(out).toContain("**1 real cases behind");
+    expect(out).toContain("[1](INDEX.md#cors-allows-any-origin-with-credentials)");
+    expect(out).not.toContain("\nold\n");
+    expect(withReadmeCases("no markers", [])).toBeNull();
+  });
+});

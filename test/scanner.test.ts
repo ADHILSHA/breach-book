@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CHECK_IDS } from "../src/checks.js";
+import { formatFinding, wrapText } from "../src/cli.js";
 import { readProject } from "../src/scan/files.js";
 import { scanFiles, scanProject } from "../src/scan/index.js";
 import { findSecretLiterals, isSecretName } from "../src/scan/secrets.js";
@@ -306,3 +307,23 @@ it("every check has a doc page", async () => {
   }
 });
 
+
+describe("terminal output", () => {
+  it("wraps long lines with a hanging indent and keeps links whole", () => {
+    const lines = wrapText("one two three four five six seven eight nine ten", 30, "  ");
+    expect(lines.every((l) => l.length <= 30 && l.startsWith("  "))).toBe(true);
+    expect(lines.join(" ").replace(/\s+/g, " ").trim()).toBe("one two three four five six seven eight nine ten");
+    expect(wrapText("see https://example.com/a/very/long/path/that/does/not/fit/anywhere ok", 30, "")).toContain(
+      "https://example.com/a/very/long/path/that/does/not/fit/anywhere",
+    );
+  });
+  it("puts each real case's link on its own line", () => {
+    const text = formatFinding(
+      { check: "open-cors", severity: "medium", location: "a.ts", line: 1, message: "m", fix: "f", source: "repo" },
+      [{ id: "BB-014", title: "t", url: "https://example.com/BB-014" }],
+      80,
+    );
+    expect(text.split("\n").map((l) => l.trim())).toContain("https://example.com/BB-014");
+    expect(text.split("\n").every((l) => l.length <= 80)).toBe(true);
+  });
+});
