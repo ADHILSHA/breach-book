@@ -30,7 +30,8 @@ The maintainer opens both links before merging. A pull request missing either is
    - **How to spot it:** what to look for in your own code or config, which is what the check looks for too.
    - **The fix:** the safe pattern, as a short code snippet that uses placeholders such as `process.env.STRIPE_WEBHOOK_SECRET`, never real values.
 4. Run `npm run check:entries`. It checks the front matter and looks for things the hard rule forbids, such as keys, tokens and app hosts. It can't catch everything, so read your entry against the rule yourself too.
-5. Open a pull request and fill in the template.
+5. Run `npm run index`. It adds your entry to `INDEX.md` and updates the counts in the README. `check:entries` fails until you do.
+6. Open a pull request and fill in the template.
 
 ### Front matter
 
