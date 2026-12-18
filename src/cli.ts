@@ -1,20 +1,23 @@
 #!/usr/bin/env node
 /**
- * breach-book scan [path] [--url <url>] [--json] [--only <checks>] [--yes]
+ * breach-book scan [path] [--url <url>] [--json] [--sarif <file>] [--fail-on <level>] [--only <checks>] [--yes]
  *
  * Reads your code and, with --url, makes read-only requests to an app you own.
- * Never writes to your project, never sends your code anywhere, never prints a
- * secret's value or a row of data.
+ * Writes nothing to your project except the SARIF file you name, never sends
+ * your code anywhere, never prints a secret's value or a row of data.
  */
 import { stdin, stdout } from "node:process";
 import { createInterface } from "node:readline/promises";
-import { resolve } from "node:path";
+import { writeFile } from "node:fs/promises";
+import { relative, resolve, sep } from "node:path";
 import { CHECKS, isCheckId, type CheckId } from "./checks.js";
 import { checkPageUrl, loadPlaybook, type PlaybookLink } from "./playbook.js";
 import { readProject } from "./scan/files.js";
 import { scanProject } from "./scan/index.js";
 import type { Finding } from "./scan/types.js";
 import { scanUrl } from "./url/index.js";
+import { toSarif } from "./sarif.js";
+import { VERSION } from "./version.js";
 
 export const OWN_APPS_NOTICE = "Only scan code and apps you own. Breach Book is read-only: it changes nothing and prints no secrets or row data.";
 
@@ -30,9 +33,11 @@ Options
   --yes             Confirm you own the app at --url without being asked.
   --only <ids>      Run only these checks, comma-separated.
   --json            Print findings as JSON.
+  --sarif <file>    Also write findings from your code as SARIF, for GitHub code scanning.
+  --fail-on <level> Exit with 1 on findings at this level or above: high (default), medium or none.
   --help            Show this help.
 
-Exit code is 1 when a high-severity finding turns up, 2 on a usage error.
+Exit code is 1 when a finding at the --fail-on level turns up, 2 on a usage error.
 
 ${OWN_APPS_NOTICE}`;
 
@@ -43,11 +48,13 @@ interface Args {
   yes: boolean;
   json: boolean;
   only?: CheckId[];
+  sarif?: string;
+  failOn: "high" | "medium" | "none";
   help: boolean;
 }
 
 export function parseArgs(argv: string[]): Args | string {
-  const args: Args = { command: "", path: ".", yes: false, json: false, help: false };
+  const args: Args = { command: "", path: ".", yes: false, json: false, failOn: "high", help: false };
   const rest: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
@@ -61,6 +68,12 @@ export function parseArgs(argv: string[]): Args | string {
       else if (a === "--yes" || a === "-y") args.yes = true;
       else if (a === "--json") args.json = true;
       else if (a === "--url" || a.startsWith("--url=")) args.url = value();
+      else if (a === "--sarif" || a.startsWith("--sarif=")) args.sarif = value();
+      else if (a === "--fail-on" || a.startsWith("--fail-on=")) {
+        const level = value();
+        if (level !== "high" && level !== "medium" && level !== "none") return `--fail-on must be high, medium or none, not ${level}.`;
+        args.failOn = level;
+      }
       else if (a === "--only" || a.startsWith("--only=")) {
         const ids = value().split(",").map((s) => s.trim()).filter(Boolean);
         const bad = ids.filter((id) => !isCheckId(id));
@@ -157,6 +170,11 @@ export async function main(argv: string[]): Promise<number> {
   const playbook = await loadPlaybook();
   const high = findings.filter((f) => f.severity === "high").length;
 
+  if (parsed.sarif) {
+    await writeFile(parsed.sarif, JSON.stringify(toSarif(findings, playbook, VERSION, { pathPrefix: sarifPrefix(root) }), null, 2) + "\n");
+    if (!parsed.json) console.error(dim(`Wrote SARIF to ${parsed.sarif}.`));
+  }
+
   if (parsed.json) {
     console.log(
       JSON.stringify(
@@ -179,7 +197,15 @@ export async function main(argv: string[]): Promise<number> {
       console.log(bold(`${findings.length} finding${findings.length === 1 ? "" : "s"}: ${high} high, ${medium} medium.`));
     }
   }
+  if (parsed.failOn === "none") return 0;
+  if (parsed.failOn === "medium") return findings.length > 0 ? 1 : 0;
   return high > 0 ? 1 : 0;
+}
+
+/** The scanned folder relative to where the scan runs, used to make SARIF paths repo-relative. */
+function sarifPrefix(root: string): string {
+  const rel = relative(process.cwd(), root).split(sep).join("/");
+  return rel.startsWith("..") ? "" : rel;
 }
 
 // Run when called as a program, not when imported by tests.

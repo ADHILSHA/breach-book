@@ -12,6 +12,7 @@ Every `.sql` file, in path order, the way Supabase runs migrations:
 - `disable row level security` on a public table
 - a `select` or `all` policy for the `anon` or `public` role that says `using (true)`
 - an `insert`, `update` or `delete` policy for the `anon` or `public` role that says `using (true)` or `with check (true)`
+- the same kind of write policy on `storage.objects`, which lets anyone upload, replace or delete files in your buckets. Read policies there are left to the bucket check, since a public bucket of avatars is fine.
 - a `security definer` function in the `public` schema that nothing in its body checks the caller (`auth.uid()`, `auth.jwt()`, `auth.role()`) and whose `execute` right is never revoked from `anon` or `public`. Such a function skips RLS, and Supabase lets the anon key call public functions through the API by default.
 
 ## What the URL scan reads

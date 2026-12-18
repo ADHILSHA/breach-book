@@ -3,6 +3,24 @@
   "version": "0.0.0",
   "private": true,
   "description": "An open playbook of real, already-fixed data leaks in AI-built apps, each paired with a scanner check that catches the same mistake.",
+  "keywords": [
+    "security",
+    "scanner",
+    "supabase",
+    "firebase",
+    "nextjs",
+    "vibe-coding",
+    "sarif",
+    "cli"
+  ],
+  "homepage": "https://github.com/ADHILSHA/breach-book#readme",
+  "bugs": {
+    "url": "https://github.com/ADHILSHA/breach-book/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ADHILSHA/breach-book.git"
+  },
   "license": "MIT",
   "author": "Adhil Sha",
   "type": "module",
@@ -12,7 +30,9 @@
   "files": [
     "dist",
     "entries",
-    "docs/checks",
+    "docs",
+    "skills",
+    "INDEX.md",
     "README.md",
     "LICENSE"
   ],
@@ -23,8 +43,10 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check:entries": "tsx scripts/check-entries.ts",
-    "scan": "tsx src/cli.ts scan"
+    "check:entries": "tsx scripts/check-entries.ts && tsx scripts/build-index.ts --check",
+    "scan": "tsx src/cli.ts scan",
+    "index": "tsx scripts/build-index.ts",
+    "prepublishOnly": "npm run typecheck && npm test && npm run check:entries && npm run build"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

@@ -34,3 +34,24 @@ jobs:
           set -e
           test "$code" = "1"
           node -e 'const f = require("./findings.json").findings; const ids = [...new Set(f.map((x) => x.check))]; if (f.length !== 7 || ids.length !== 7) { console.error(f); process.exit(1); }'
+
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the Action on the demo app
+        id: bb
+        uses: ./
+        continue-on-error: true
+        with:
+          path: fixtures/demo-app
+          sarif-file: demo.sarif
+          upload-sarif: "false"
+      - name: It failed the job and wrote all 7 findings as SARIF
+        env:
+          OUTCOME: ${{ steps.bb.outcome }}
+          FINDINGS: ${{ steps.bb.outputs.findings }}
+        run: |
+          test "$OUTCOME" = "failure"
+          test "$FINDINGS" = "7"
+          node -e 'const r = JSON.parse(require("fs").readFileSync("demo.sarif", "utf8")).runs[0].results; const ok = r.length === 7 && new Set(r.map((x) => x.ruleId)).size === 7 && r.every((x) => x.locations[0].physicalLocation.artifactLocation.uri.startsWith("fixtures/demo-app/")); if (!ok) { console.error(JSON.stringify(r, null, 2)); process.exit(1); }'

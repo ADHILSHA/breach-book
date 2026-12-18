@@ -40,6 +40,11 @@ node dist/cli.js scan path/to/your-app
 
 It reads your code and changes nothing. Each finding shows the fix and links the real cases in [`entries/`](entries/). Add `--url https://your-app.example` to also run read-only checks against a deployed app you own, `--json` for machine output, or run `node dist/cli.js checks` to list the checks. Each check has a page in [`docs/checks/`](docs/checks/) on what it reads and what it can't see.
 
+All 25 real cases are listed by check in [`INDEX.md`](INDEX.md).
+
+- **In CI:** the GitHub Action scans each push and shows findings in the Security tab. See [`docs/github-action.md`](docs/github-action.md).
+- **In your coding agent:** copy [`skills/breach-book/`](skills/breach-book/) into your agent's skills folder so it can run the scan and explain each fix.
+
 ## Contributing
 
 New entries are welcome if they follow the hard rule. Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
