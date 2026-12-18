@@ -6,13 +6,25 @@
   "license": "MIT",
   "author": "Adhil Sha",
   "type": "module",
+  "bin": {
+    "breach-book": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "entries",
+    "docs/checks",
+    "README.md",
+    "LICENSE"
+  ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check:entries": "tsx scripts/check-entries.ts"
+    "check:entries": "tsx scripts/check-entries.ts",
+    "scan": "tsx src/cli.ts scan"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
